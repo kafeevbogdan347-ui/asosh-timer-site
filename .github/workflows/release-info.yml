@@ -1,0 +1,45 @@
+name: Сведения о релизах
+
+# Раз в сутки (и вручную) пересобирает release.json: размеры APK и установщиков для сайта.
+# Сайт читает этот файл со своего домена, поэтому GitHub API не нужен каждому посетителю.
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # 08:17 по Екатеринбургу
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/update-release.mjs'
+      - '.github/workflows/release-info.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-info
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Собрать release.json
+        run: node scripts/update-release.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Закоммитить изменения
+        run: |
+          if git diff --quiet -- release.json; then
+            echo "release.json без изменений"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release.json
+          git commit -m "release.json: обновлены размеры и версия"
+          git push
