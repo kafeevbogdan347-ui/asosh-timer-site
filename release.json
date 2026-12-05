@@ -1,0 +1,12 @@
+{
+  "version": "v17.6",
+  "updatedAt": "2026-11-17T07:29:19Z",
+  "assets": {
+    "asosh-timer.apk": { "size": 6117520, "at": "2026-11-17T07:28:46Z" },
+    "asosh-timer-win-x64.exe": { "size": 83376411, "at": "2026-11-17T07:29:19Z" },
+    "asosh-timer-mac-arm64.dmg": { "size": 102003673, "at": "2026-11-17T07:29:19Z" },
+    "asosh-timer-mac-x64.dmg": { "size": 106602114, "at": "2026-11-17T07:29:19Z" },
+    "asosh-timer-linux-x86_64.AppImage": { "size": 110376845, "at": "2026-11-17T07:29:19Z" },
+    "asosh-timer-linux-amd64.deb": { "size": 77215094, "at": "2026-11-17T07:29:19Z" }
+  }
+}

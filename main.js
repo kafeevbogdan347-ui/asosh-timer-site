@@ -15,22 +15,40 @@ document.querySelectorAll('[data-link]').forEach((el) => {
 // приложения (apk.yml и desktop.yml в репозитории asosh-timer), а ссылки ведут на «последнюю сборку» —
 // здесь только подписи, чтобы на сайте всегда были свежие цифры без ручных правок.
 (function initReleaseInfo() {
+  // GitHub API отдаёт всего 60 запросов в час на IP, а из мобильных сетей и школ он часто
+  // отвечает 403 — поэтому размеры и даты берём из своего release.json. Его обновляет
+  // .github/workflows/release-info.yml (раз в сутки и вручную), а API остаётся запасным путём.
   const API = 'https://api.github.com/repos/kafeevbogdan347-ui/asosh-timer/releases/tags/';
+  const LOCAL = 'release.json';
   const VERSION_URL = 'https://kafeevbogdan347-ui.github.io/asosh-timer/version.json';
-  const CACHE_KEY = 'asosh_site_release_v1';
-  const CACHE_MS = 30 * 60 * 1000; // GitHub даёт 60 запросов в час с одного адреса — не дёргаем его на каждый заход
+  const CACHE_KEY = 'asosh_site_release_v2';
+  const CACHE_MS = 30 * 60 * 1000;
   const FILES = { apk: 'asosh-timer.apk', win: 'asosh-timer-win-x64.exe' };
   const mb = (bytes) =>
     (bytes / 1048576).toLocaleString('ru-RU', { maximumFractionDigits: bytes < 10 * 1048576 ? 1 : 0 }) + '\u00a0МБ';
   const day = (iso) =>
     new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Asia/Yekaterinburg' });
+  const get = (url) => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 
-  async function load() {
+  const readCache = () => {
     try {
       const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-      if (cached && Date.now() - cached.at < CACHE_MS) return cached;
-    } catch {}
-    const get = (url) => fetch(url, { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      return cached && Date.now() - cached.at < CACHE_MS ? cached : null;
+    } catch {
+      return null;
+    }
+  };
+  const writeCache = (data) => {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ ...data, at: Date.now() })); } catch {}
+  };
+
+  async function fromLocal() {
+    const data = await get(`${LOCAL}?t=${Math.floor(Date.now() / 300000)}`);
+    if (!data || !data.assets || !Object.keys(data.assets).length) return null;
+    return { version: data.version || '', assets: data.assets, at: Date.now() };
+  }
+
+  async function fromApi() {
     const [ver, apk, desktop] = await Promise.all([
       get(`${VERSION_URL}?t=${Date.now()}`),
       get(API + 'apk-latest'),
@@ -38,17 +56,32 @@ document.querySelectorAll('[data-link]').forEach((el) => {
     ]);
     const assets = {};
     for (const rel of [apk, desktop]) for (const a of rel?.assets || []) assets[a.name] = { size: a.size, at: a.updated_at };
-    const data = { at: Date.now(), version: ver?.version || '', assets };
-    if (Object.keys(assets).length) {
-      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch {}
-    }
-    return data;
+    if (!Object.keys(assets).length) return null;
+    return { version: ver?.version || '', assets, at: Date.now() };
   }
 
-  load().then(({ version, assets }) => {
+  async function load() {
+    const local = await fromLocal();
+    if (local) {
+      writeCache(local);
+      return local;
+    }
+    const cached = readCache();
+    if (cached) return cached;
+    const remote = await fromApi();
+    if (remote) writeCache(remote);
+    return remote;
+  }
+
+  load().then((data) => {
+    if (!data) return;
+    const { version, assets } = data;
     document.querySelectorAll('[data-link][data-size]').forEach((el) => {
       const a = assets[FILES[el.dataset.link]];
-      if (a && a.size) el.textContent = el.textContent.replace(/ · [\d,]+\sМБ$/, '') + ' · ' + mb(a.size);
+      if (!a || !a.size) return;
+      const label = el.dataset.label || el.textContent.replace(/\s*·\s*[\d\s.,]+\s*МБ\s*$/u, '').trim();
+      el.dataset.label = label;
+      el.textContent = `${label} · ${mb(a.size)}`;
     });
     const ver = version ? `Версия ${version} · ` : '';
     const apk = assets[FILES.apk];
@@ -93,20 +126,38 @@ if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: re
 // Живой таймер звонков (1 смена) по времени Аргаяша
 const BELLS = [
   ['08:00', '08:40'],
-  ['08:50', '09:30'],
-  ['09:40', '10:20'],
-  ['10:35', '11:15'],
-  ['11:30', '12:10'],
-  ['12:20', '13:00'],
+  ['08:45', '09:25'],
+  ['09:35', '10:15'],
+  ['10:25', '11:05'],
+  ['11:15', '11:55'],
+  ['12:05', '12:45'],
 ];
 const SUBJECTS = ['Алгебра', 'Русский язык', 'Физика', 'История', 'Английский', 'Физкультура'];
-// Четверти как в приложении: между ними — каникулы
-const QUARTERS = [
+// Четверти как в приложении: между ними — каникулы.
+// Даты заданы для 2026/27 учебного года; для следующих лет сдвигаем их на нужное
+// число лет, чтобы демо на сайте не «застряло» в лете навсегда.
+const QUARTERS_BASE = [
   ['2026-09-01', '2026-10-30'],
   ['2026-11-09', '2026-12-30'],
   ['2027-01-11', '2027-03-20'],
   ['2027-03-29', '2027-05-28'],
 ];
+const shiftDate = (iso, years) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${y + years}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
+function quartersForDate(date) {
+  const academicStart = Number(date.slice(0, 4)) - (Number(date.slice(5, 7)) >= 8 ? 0 : 1);
+  const shift = academicStart - 2026;
+  return shift === 0 ? QUARTERS_BASE : QUARTERS_BASE.map(([s, e]) => [shiftDate(s, shift), shiftDate(e, shift)]);
+}
+
+// Как в приложении: отсчёт до звонка идёт на минуту вперёд (показывает 45 минут, когда осталось 46)
+const BELL_SHIFT_SEC = 60;
+// Праздники и перенесённые выходные — как в приложении (src/data/constants.ts)
+const HOLIDAYS_MD = ['11-04', '02-23', '03-08', '05-01', '05-09'];
+const EXTRA_DAYS_OFF = ['2027-02-22', '2027-05-03', '2027-05-10', '2027-11-05'];
+const isHoliday = (date) => HOLIDAYS_MD.includes(date.slice(5)) || EXTRA_DAYS_OFF.includes(date);
 
 const toMin = (t) => {
   const [h, m] = t.split(':').map(Number);
@@ -173,12 +224,14 @@ function show(label, timer, fill, sub, word = false) {
 }
 
 function tick() {
-  const { weekday, date, sec } = argayashNow();
-  els.clock.textContent = fmt(Math.floor(sec / 60));
+  const { weekday, date, sec: realSec } = argayashNow();
+  els.clock.textContent = fmt(Math.floor(realSec / 60));
+  const sec = realSec + BELL_SHIFT_SEC;
 
-  const inQuarter = QUARTERS.some(([s, e]) => date >= s && date <= e);
+  const quarters = quartersForDate(date);
+  const inQuarter = quarters.some(([s, e]) => date >= s && date <= e);
   if (!inQuarter) {
-    const next = QUARTERS.find(([s]) => s > date);
+    const next = quarters.find(([s]) => s > date);
     const left = next ? daysBetween(date, next[0]) : 0;
     show('Сейчас', 'Каникулы', 0, next ? `До учёбы ${left} ${dayWord(left)} — отдыхай` : 'Лето! Отдыхай', true);
     renderLessons('off', 0);
@@ -187,6 +240,11 @@ function tick() {
   // Пятидневка: суббота и воскресенье — выходные
   if (weekday === 'сб' || weekday === 'вс') {
     show('Сегодня', 'Выходной', 0, 'Уроков нет — отдыхай', true);
+    renderLessons('off', 0);
+    return;
+  }
+  if (isHoliday(date)) {
+    show('Сегодня', 'Праздник', 0, 'Уроков нет — отдыхай', true);
     renderLessons('off', 0);
     return;
   }
@@ -258,22 +316,35 @@ if (els.clock && els.lessons) {
     }
   }
 
+  const APP_URL = "https://kafeevbogdan347-ui.github.io/asosh-timer/";
+  const DB_RE = /https:\/\/[a-z0-9-]+-default-rtdb\.[a-z0-9.-]+\.(?:firebaseio\.com|firebasedatabase\.app)/i;
+  const saveCfg = (dbUrl) => {
+    const cfg = { dbUrl };
+    try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {}
+    return cfg;
+  };
+
+  // Адрес базы: 1) кэш, 2) site-config.json, который кладёт сборка приложения,
+  // 3) запасной путь — поиск адреса в JS-файлах приложения (все файлы со страницы, а не первый)
   async function getFbConfig() {
     try {
       const cached = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
-      if (cached && cached.apiKey && cached.dbUrl) return cached;
+      if (cached && cached.dbUrl && DB_RE.test(cached.dbUrl)) return cached;
     } catch {}
     try {
-      const html = await fetch("https://kafeevbogdan347-ui.github.io/asosh-timer/", { cache: "no-store" }).then(r => r.text());
-      const m = html.match(/src="(\/asosh-timer\/assets\/[^"]+\.js)"/);
-      if (!m) return null;
-      const js = await fetch("https://kafeevbogdan347-ui.github.io" + m[1]).then(r => r.text());
-      const apiKeyMatch = js.match(/AIzaSy[A-Za-z0-9_-]{33}/);
-      const dbMatch = js.match(/https:\/\/[a-z0-9-]+-default-rtdb\.[a-z0-9.-]+\.(?:firebaseio\.com|firebasedatabase\.app)/i);
-      if (apiKeyMatch && dbMatch) {
-        const cfg = { apiKey: apiKeyMatch[0], dbUrl: dbMatch[0] };
-        localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-        return cfg;
+      const res = await fetch(APP_URL + "site-config.json?t=" + Math.floor(Date.now() / 3600000), { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data.dbUrl === "string" && DB_RE.test(data.dbUrl)) return saveCfg(data.dbUrl.match(DB_RE)[0]);
+      }
+    } catch {}
+    try {
+      const html = await fetch(APP_URL, { cache: "no-store" }).then((r) => r.text());
+      const scripts = [...html.matchAll(/src="(\/asosh-timer\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+      for (const src of scripts) {
+        const js = await fetch("https://kafeevbogdan347-ui.github.io" + src).then((r) => r.text());
+        const db = js.match(DB_RE);
+        if (db) return saveCfg(db[0]);
       }
     } catch {}
     return null;
