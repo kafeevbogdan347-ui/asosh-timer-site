@@ -1,3 +1,12 @@
+/* Фирменный шрифт АСОШ «ASOSH Display» — тот же, что в приложении (заголовки и цифры) */
+@font-face {
+  font-family: 'ASOSH Display';
+  src: url('fonts/asosh-display.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --bg: #060d1f;
   --bg-alt: #081229;
@@ -13,7 +22,7 @@
   --amber: #fbbf24;
   --radius: 20px;
   --wrap: 1160px;
-  --font-head: 'Unbounded', system-ui, sans-serif;
+  --font-head: 'ASOSH Display', 'Unbounded', system-ui, sans-serif;
   --font-body: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --titanium: linear-gradient(135deg, #c4c7cd 0%, #6a6d73 18%, #a9acb2 42%, #55585e 70%, #b6b9bf 100%);
   --side: #8a8d93;
@@ -36,7 +45,7 @@ body {
 
 a { color: inherit; }
 
-h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; }
+h1, h2, h3 { font-family: var(--font-head); line-height: 1.15; margin: 0; letter-spacing: 0.015em; font-synthesis: none; }
 
 .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 20px; position: relative; }
 
