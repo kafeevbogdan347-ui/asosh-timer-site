@@ -318,18 +318,19 @@ if (els.clock && els.lessons) {
 
   const APP_URL = "https://kafeevbogdan347-ui.github.io/asosh-timer/";
   const DB_RE = /https:\/\/[a-z0-9-]+-default-rtdb\.[a-z0-9.-]+\.(?:firebaseio\.com|firebasedatabase\.app)/i;
+  const CFG_TTL_MS = 6 * 60 * 60 * 1000;
   const saveCfg = (dbUrl) => {
-    const cfg = { dbUrl };
+    const cfg = { dbUrl, cachedAt: Date.now() };
     try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch {}
     return cfg;
   };
 
   // Адрес базы: 1) кэш, 2) site-config.json, который кладёт сборка приложения,
   // 3) запасной путь — поиск адреса в JS-файлах приложения (все файлы со страницы, а не первый)
-  async function getFbConfig() {
+  async function getFbConfig(forceRefresh = false) {
     try {
       const cached = JSON.parse(localStorage.getItem(CFG_KEY) || "null");
-      if (cached && cached.dbUrl && DB_RE.test(cached.dbUrl)) return cached;
+      if (!forceRefresh && cached && DB_RE.test(cached.dbUrl || '') && Number.isFinite(cached.cachedAt) && Date.now() - cached.cachedAt < CFG_TTL_MS) return cached;
     } catch {}
     try {
       const res = await fetch(APP_URL + "site-config.json?t=" + Math.floor(Date.now() / 3600000), { cache: "no-store" });
@@ -357,7 +358,10 @@ if (els.clock && els.lessons) {
       const cfg = await getFbConfig();
       if (!cfg) return;
       const res = await fetch(cfg.dbUrl + "/asosh_config/siteClosed.json", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) {
+        try { localStorage.removeItem(CFG_KEY); } catch {}
+        return;
+      }
       renderStub((await res.json()) === true);
     } catch {}
   }
