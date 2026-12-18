@@ -66,7 +66,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600&family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-</head>
+<style>
+#language{color:var(--text);background:var(--surface);border:1px solid var(--line-strong);border-radius:16px;padding:8px;max-width:38vw;font:inherit;font-size:14px;margin-left:auto}
+@media(max-width:1120px){.nav-inner .nav-links{display:none}.nav-inner{gap:8px}}
+@media(max-width:540px){.nav-inner>.btn{display:none}.nav-inner .brand{font-size:14px}}
+html[data-local] .nav-inner>:not(.brand,#language),html[data-local] body>main:not(#local),html[data-local] body>footer{display:none}
+#local{padding:52px 0;overflow-wrap:anywhere;max-width:min(94%,940px)}
+#local h1{font:800 clamp(32px,6vw,64px)/1.14 var(--font-body);margin:18px 0}
+#local p{color:var(--muted);line-height:1.6;margin:10px 0 20px}
+#local h2{font:700 22px/1.3 var(--font-body);color:var(--cyan)}
+#local article{padding:22px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+#local .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;margin:32px 0}
+#local .btn{white-space:normal;margin:4px 4px 4px 0;max-width:100%;text-align:center}
+#local section{padding:24px 0}#local small a{display:inline-block;margin:12px 18px 0 0;text-decoration:underline}
+</style></head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
@@ -76,6 +89,7 @@
         <img src="icon.svg" alt="" width="32" height="32" />
         <span>АСОШ Таймер</span>
       </a>
+      <select hidden id="language" aria-label="Язык / Language"></select>
       <nav class="nav-links" aria-label="Разделы">
         <a href="#screens">Экраны</a>
         <a href="#features">Возможности</a>
@@ -517,6 +531,48 @@
       linux: 'https://github.com/kafeevbogdan347-ui/asosh-timer/releases/download/desktop-latest/asosh-timer-linux-x86_64.AppImage',
       linuxDeb: 'https://github.com/kafeevbogdan347-ui/asosh-timer/releases/download/desktop-latest/asosh-timer-linux-amd64.deb',
     };
+  </script>
+  <script>
+(()=>{
+const languages=[['ru','Русский'],...[["ba","Башҡортса","Бөтә мәктәп телефоныңда","Арғаяштағы 2-се мәктәп өсөн бушлай ҡушымта. Дәрестәр теҙмәһе, ҡыңғырауға тиклем ҡалған ваҡыт һәм уҡытыусыларҙың иғландары бер урында.","Браузерҙа асырға","Ҡуйырға","Кодһыҙ инеү","Класыңды һайла. Хәҙер уҡыусыларға класс коды кәрәкмәй.","Өйгә эш","6Б класын һайлаһаң, 6Б өсөн бирелгән эштәрҙе күрәһең. 8А класын һайлаһаң, 8А эштәре асыла.","Мәктәптең дөйөм чаты","Хәбәрҙәрҙе бөтәһе лә, шул иҫәптән ҡунаҡтар ҙа күрә. Телефон номерыңды һәм адресыңды яҙма.","Асошик менән танышыу","Асошик төймәләрҙе яҡтыртып күрһәтә һәм уларҙың нимә өсөн кәрәклеген аңлата. Танышыуҙы үткәреп ебәрергә мөмкин.","Safari браузерында ас, бүлешеү төймәһенә баҫ һәм төп экранға өҫтә.","Яңыртыуҙар","Хосусилыҡ сәйәсәте"],["tg","Тоҷикӣ","Тамоми мактаб дар телефони ту","Барномаи ройгон барои мактаби №2-и Аргаяш. Ҷадвали дарсҳо, вақт то занг ва эълонҳои омӯзгорон дар як ҷо.","Дар браузер кушодан","Насб кардан","Воридшавӣ бе рамз","Синфи худро интихоб кун. Ба хонандагон дигар рамзи синф лозим нест.","Вазифаи хонагӣ","Агар 6Б-ро интихоб кунӣ, вазифаҳои 6Б-ро мебинӣ. Барои дидани вазифаҳои 8А синфро ба 8А иваз кун.","Чати умумии мактаб","Ҳама, аз ҷумла меҳмонон, паёмҳоро мебинанд. Рақами телефон ва суроғаатро нанавис.","Шиносоӣ бо Асошик","Асошик тугмаҳоро равшан карда, тарзи истифодаи онҳоро бо овоз мефаҳмонад. Метавонӣ ин шиносоиро гузаронӣ.","Дар Safari кушо, тугмаи мубодиларо пахш кун ва ба экрани асосӣ илова намо.","Навсозиҳо","Сиёсати махфият"],["kk","Қазақша","Бүкіл мектеп телефоныңда","Аргаяштағы №2 мектепке арналған тегін қолданба. Сабақ кестесі, қоңырауға дейінгі уақыт және мұғалімдердің хабарландырулары бір жерде.","Браузерде ашу","Орнату","Кодсыз кіру","Сыныбыңды таңда. Енді оқушыларға сынып коды қажет емес.","Үй тапсырмасы","6Б сыныбын таңдасаң, 6Б тапсырмаларын көресің. 8А сыныбына ауыссаң, сол сыныптың тапсырмалары ашылады.","Мектептің ортақ чаты","Хабарламаларды бәрі, соның ішінде қонақтар да көреді. Телефон нөмірің мен мекенжайыңды жазба.","Асошикпен танысу","Асошик батырмаларды ерекшелеп көрсетіп, олардың қызметін дауыстап түсіндіреді. Таныстыруды өткізіп жіберуге болады.","Safari браузерінде ашып, бөлісу түймесін бас та, басты экранға қос.","Жаңартулар","Құпиялық саясаты"],["uz","Oʻzbekcha","Butun maktab telefoningda","Argayashdagi 2-maktab uchun bepul ilova. Dars jadvali, qoʻngʻiroqqacha qolgan vaqt va oʻqituvchilar eʼlonlari bir joyda.","Brauzerda ochish","Oʻrnatish","Kodsiz kirish","Sinfingni tanla. Endi oʻquvchilarga sinf kodi kerak emas.","Uy vazifasi","6Б ni tanlasang, 6Б vazifalarini koʻrasan. 8А ga oʻtsang, shu sinfning vazifalari ochiladi.","Maktabning umumiy chati","Xabarlarni hamma, jumladan mehmonlar ham koʻradi. Telefon raqaming va manzilingni yozma.","Асошик bilan tanishuv","Асошик tugmalarni ajratib koʻrsatadi va ularning vazifasini ovozli tushuntiradi. Tanishuvni oʻtkazib yuborish mumkin.","Safari brauzerida och, ulashish tugmasini bos va bosh ekranga qoʻsh.","Yangilanishlar","Maxfiylik siyosati"],["ky","Кыргызча","Бүт мектеп телефонуңда","Аргаяштагы №2 мектеп үчүн акысыз колдонмо. Сабактардын жадыбалы, коңгуроого калган убакыт жана мугалимдердин кулактандыруулары бир жерде.","Браузерде ачуу","Орнотуу","Кодсуз кирүү","Классыңды танда. Эми окуучуларга класстын коду керек эмес.","Үй тапшырмасы","6Б классын тандасаң, 6Б үчүн тапшырмаларды көрөсүң. 8А классына өтсөң, ошол класстын тапшырмалары ачылат.","Мектептин жалпы чаты","Билдирүүлөрдү баары, анын ичинде коноктор да көрөт. Телефон номериңди жана дарегиңди жазба.","Асошик менен таанышуу","Асошик баскычтарды бөлүп көрсөтүп, алардын кызматын үн менен түшүндүрөт. Таанышууну өткөрүп жиберсең болот.","Safari браузеринде ачып, бөлүшүү баскычын бас да, башкы экранга кош.","Жаңыртуулар","Купуялык саясаты"],["be","Беларуская","Уся школа ў тваім тэлефоне","Бясплатная праграма для школы №2 у Аргаяшы. Расклад урокаў, час да званка і аб’явы настаўнікаў у адным месцы.","Адкрыць у браўзеры","Усталяваць","Уваход без кода","Выберы свой клас. Вучням больш не патрэбны код класа.","Дамашняе заданне","Выбярэш 6Б — убачыш заданні для 6Б. Пераключышся на 8А — адкрыюцца заданні для 8А.","Агульны чат школы","Паведамленні бачаць усе, нават госці. Не пішы свой нумар тэлефона і адрас.","Знаёмства з Асошыкам","Асошык падсвечвае кнопкі і ўголас тлумачыць, як імі карыстацца. Знаёмства можна прапусціць.","Адкрый у Safari, націсні кнопку абагульвання і дадай на галоўны экран.","Абнаўленні","Палітыка прыватнасці"],["hy","Հայերեն","Ամբողջ դպրոցը քո հեռախոսում","Անվճար հավելված Արգայաշի թիվ 2 դպրոցի համար։ Դասացուցակը, մինչև զանգը մնացած ժամանակը և ուսուցիչների հայտարարությունները մեկ տեղում են։","Բացել դիտարկիչում","Տեղադրել","Մուտք առանց կոդի","Ընտրիր քո դասարանը։ Աշակերտներին այլևս դասարանի կոդ պետք չէ։","Տնային աշխատանք","Եթե ընտրես 6Б, կտեսնես 6Б-ի առաջադրանքները։ 8А ընտրելիս կտեսնես 8А-ի առաջադրանքները։","Դպրոցի ընդհանուր զրույց","Հաղորդագրությունները տեսնում են բոլորը, այդ թվում՝ հյուրերը։ Մի՛ գրիր հեռախոսահամարդ կամ հասցեդ։","Ծանոթություն Ասոշիկի հետ","Ասոշիկը լուսավորում է կոճակները և ձայնով բացատրում դրանց նշանակությունը։ Կարող ես բաց թողնել ծանոթացումը։","Բացիր Safari-ում, սեղմիր կիսվելու կոճակը և ավելացրու գլխավոր էկրանին։","Թարմացումներ","Գաղտնիության քաղաքականություն"],["az","Azərbaycanca","Bütün məktəb telefonunda","Arqayaşdakı 2 nömrəli məktəb üçün pulsuz tətbiq. Dərs cədvəli, zəngə qalan vaxt və müəllimlərin elanları bir yerdədir.","Brauzerdə aç","Quraşdır","Kodsuz giriş","Sinifini seç. Artıq şagirdlərə sinif kodu lazım deyil.","Ev tapşırığı","6Б seçsən, 6Б sinfinin tapşırıqlarını görəcəksən. 8А seçdikdə həmin sinfin tapşırıqları açılacaq.","Məktəbin ümumi söhbəti","Mesajları hamı, o cümlədən qonaqlar görür. Telefon nömrəni və ünvanını yazma.","Asoşiklə tanışlıq","Asoşik düymələri işıqlandırır və onların nə işə yaradığını səslə izah edir. Tanışlığı keçə bilərsən.","Safari-də aç, paylaş düyməsinə toxun və əsas ekrana əlavə et.","Yeniləmələr","Məxfilik siyasəti"]]];
+const picker=document.querySelector('#language'), key='asosh.site.language';
+const link=new URL(location.href);
+let code=link.searchParams.get('lang');
+try{code=code||localStorage.getItem(key)}catch{}
+if(code==='tj')code='tg';
+const words=languages.find(row=>row[0]===code)||languages[0];
+for(const [id,label] of languages)picker.add(new Option(label,id,false,id===words[0]));
+picker.hidden=false;
+picker.onchange=()=>{
+ const id=picker.value;
+ try{localStorage.setItem(key,id)}catch{}
+ link.searchParams.set('lang',id);link.hash='';location.assign(link.href);
+};
+if(words[0]==='ru')return;
+const [lang,name,title,intro,open,install,login,loginText,hw,hwText,chat,chatText,tour,tourText,ios,updates,privacy]=words;
+const main=document.createElement('main');main.id='local';main.className='wrap';
+const make=(tag,txt,parent=main,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el};
+const action=(label,url,parent=main,cls='btn')=>{const a=make('a',label,parent,cls);a.href=url;return a};
+make('strong','АСОШ №2 · v17.25');
+make('h1',title);make('p',intro);
+action(open,LINKS.app);action(install,'#install',main,'btn btn-ghost');
+const grid=make('div','',main,'tiles');
+for(const [label,body] of [[login,loginText],[hw,hwText],[chat,chatText],[tour,tourText]]){
+ const card=make('article','',grid);make('h2',label,card);make('p',body,card);
+}
+const section=make('section','');section.id='install';
+make('h2',install,section);make('p','iPhone · '+ios,section);
+for(const [id,label] of Object.entries({app:'Safari',apk:'Android · APK',win:'Windows · EXE',mac:'macOS · Apple Silicon',macIntel:'macOS · Intel',linux:'Linux · AppImage',linuxDeb:'Linux · DEB'})){
+ const a=action(label,LINKS[id],section,'btn btn-ghost');if(id==='apk')a.download='';
+}
+const info=make('small','');
+action(updates+' (RU)','updates/',info,'').hreflang='ru';
+action(privacy+' (RU)','privacy.html',info,'').hreflang='ru';
+document.querySelector('header').after(main);
+document.documentElement.lang=lang;document.documentElement.dataset.local=lang;
+document.title='АСОШ Таймер — '+title;
+document.querySelector('meta[name=description]').content=intro;
+})();
   </script>
   <script src="main.js"></script>
 </body>
