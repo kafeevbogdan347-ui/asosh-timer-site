@@ -315,8 +315,12 @@ html[data-local] .nav-inner>:not(.brand,#language),html[data-local] body>main:no
       <div class="wrap themes-inner">
         <div class="themes-text reveal">
           <p class="kicker">Оформление</p>
-          <h2>30 тем — не только цвет</h2>
-          <p class="section-lead">Каждая тема меняет фон, форму карточек, шрифт и анимации. Тетрадь в клетку, космос со звёздами, цветущая сакура, пиксели, неон и другие. Или тема сама подстроится под телефон: днём светлая, ночью тёмная.</p>
+          <h2>Тема «АСОШ Таймер»</h2>
+          <p class="section-lead">Бирюзовая полоса отмечает текущий урок. Время до звонка видно на сине-фиолетовой карточке. Открой «Оформление» → «Новые» и выбери часы со знаком №2. Тема бесплатная.</p>
+          <div style="background:linear-gradient(115deg,#103e5b,#192d5a 65%,#302661);border:1px solid #68eaff65;border-radius:22px;padding:18px 22px;margin-top:18px;color:#f4f9ff" aria-label="Пример оформления таймера">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>До звонка</span><strong style="font-size:30px;color:#88f5ff;font-variant-numeric:tabular-nums">10:45</strong></div>
+            <div style="border-left:4px solid #50e6f5;padding:10px 12px;border-radius:10px;background:#14516a99;margin-top:10px">3 · Математика</div>
+          </div>
         </div>
         <div class="theme-phones reveal" aria-label="Примеры тем">
           <figure class="tp tp-left"><div class="iphone is-light"><img src="img/theme-notebook.jpg" alt="Тема «Тетрадь в клетку»" width="393" height="852" loading="lazy" /></div><figcaption>Тетрадь в клетку</figcaption></figure>
@@ -574,7 +578,7 @@ const [lang,name,title,intro,open,install,login,loginText,hw,hwText,chat,chatTex
 const main=document.createElement('main');main.id='local';main.className='wrap';
 const make=(tag,txt,parent=main,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el};
 const action=(label,url,parent=main,cls='btn')=>{const a=make('a',label,parent,cls);a.href=url;return a};
-make('strong','АСОШ №2 · v17.25');
+make('strong','АСОШ №2 · v17.26');
 make('h1',title);make('p',intro);
 action(open,LINKS.app);action(install,'#install',main,'btn btn-ghost');
 const grid=make('div','',main,'tiles');
