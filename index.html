@@ -79,7 +79,28 @@ html[data-local] .nav-inner>:not(.brand,#language),html[data-local] body>main:no
 #local .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;margin:32px 0}
 #local .btn{white-space:normal;margin:4px 4px 4px 0;max-width:100%;text-align:center}
 #local section{padding:24px 0}#local small a{display:inline-block;margin:12px 18px 0 0;text-decoration:underline}
-</style></head>
+</style><style>
+/* Rounded controls with an upper glass edge and a local highlight. */
+.btn:not(.is-soon){
+ position:relative;border-radius:999px;touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;user-select:none;
+ border:1px solid #ffffff36;border-top-color:#ffffff92;
+ color:#fff;background:linear-gradient(170deg,#3679ef,#1859ce);
+ box-shadow:inset 0 1px 1px #ffffff38,0 6px 20px #005df433;
+ transition:box-shadow .2s,opacity .18s,scale .48s cubic-bezier(.2,1.65,.32,1),translate .48s cubic-bezier(.2,1.6,.32,1);
+}
+.btn.btn-ghost:not(.is-soon){background:linear-gradient(170deg,#294775,#162b50);box-shadow:inset 0 1px 1px #ffffff1f}
+.btn:not(.is-soon)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(circle 115px at var(--light-x,50%) var(--light-y,50%),#ffffff48,transparent);
+ opacity:0;transition:opacity .24s}
+.btn:not(.is-soon):hover{transform:none;box-shadow:inset 0 1px 2px #ffffff40,0 7px 22px #1978ff54}
+.btn:not(.is-soon):active::after,.btn.pressing::after{opacity:1;transition-duration:.07s}
+@media (prefers-reduced-motion:no-preference){
+ .btn.pressing:not(.is-soon){z-index:2;scale:var(--zoom,1.08);translate:var(--pull-x,0px) var(--pull-y,0px);
+ transition:scale .32s cubic-bezier(.2,1.55,.34,1),translate .13s ease-out}
+}
+</style>
+</head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
@@ -575,5 +596,36 @@ document.querySelector('meta[name=description]').content=intro;
 })();
   </script>
   <script src="main.js"></script>
+<script>(()=>{
+ let active=null;
+ function move(e){
+   if(!active||active.id!==e.pointerId)return;
+   const {el,x,y}=active,dx=e.clientX-x,dy=e.clientY-y;
+   const box=el.getBoundingClientRect();
+   const set=(key,value)=>el.style.setProperty('--'+key,value);
+   set('light-x',100*(e.clientX-box.left)/box.width+'%');
+   set('light-y',100*(e.clientY-box.top)/box.height+'%');
+   set('pull-x',active.limit*Math.tanh(dx/65)+'px');
+   set('pull-y',6*Math.tanh(dy/48)+'px');
+ }
+ function end(e){
+   if(!active||(e?.pointerId!=null&&e.pointerId!==active.id))return;
+   active.el.classList.remove('pressing');active=null;
+ }
+ document.addEventListener('pointerdown',e=>{
+   const el=e.target.closest('.btn:not(.is-soon):not([aria-disabled="true"])');
+   if(!el||!e.isPrimary||e.button!==0)return;
+   end();
+   const b=el.getBoundingClientRect();
+   const room=Math.max(0,Math.min(b.left,document.documentElement.clientWidth-b.right)-3);
+   const extra=Math.min(10,room*.6);
+   el.style.setProperty('--zoom',1+2*extra/b.width);
+   active={el,id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.min(10,room-extra)};
+   move(e);el.classList.add('pressing');
+ },{passive:true});
+ window.addEventListener('pointermove',move,{passive:true});
+ for(const type of ['pointerup','pointercancel','blur','pagehide'])window.addEventListener(type,end,true);
+ document.addEventListener('visibilitychange',()=>end());
+})();</script>
 </body>
 </html>
