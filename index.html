@@ -100,14 +100,7 @@ html[data-local] .nav-inner>:not(.brand,#language),html[data-local] body>main:no
  transition:scale .32s cubic-bezier(.2,1.55,.34,1),translate .13s ease-out}
 }
 </style>
-<style>
-.timer-card{cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.timer-card:focus-visible{outline:2px solid var(--cyan)}
-#surprise{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:radial-gradient(ellipse at center,#153877,#020718 75%);color:white;cursor:pointer;touch-action:manipulation}
-#surprise[open]{display:grid;place-items:center}
-#surprise button{font:900 min(32vw,56vh)/1 system-ui;letter-spacing:-.05em;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-shadow:0 0 .32em #38bdf8}
-html:has(#surprise[open]){overflow:hidden}
-</style></head>
+</head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
 
@@ -163,7 +156,7 @@ html:has(#surprise[open]){overflow:hidden}
                 <span class="screen-class">Пример · 1 смена</span>
                 <span class="screen-clock" id="demo-clock">--:--</span>
               </div>
-              <div class="timer-card" role="button" tabindex="0">
+              <div class="timer-card">
                 <p class="timer-label" id="demo-label">До звонка</p>
                 <p class="timer-value" id="demo-timer">--:--</p>
                 <div class="timer-bar"><div class="timer-fill" id="demo-fill"></div></div>
@@ -633,23 +626,6 @@ document.querySelector('meta[name=description]').content=intro;
  window.addEventListener('pointermove',move,{passive:true});
  for(const type of ['pointerup','pointercancel','blur','pagehide'])window.addEventListener(type,end,true);
  document.addEventListener('visibilitychange',()=>end());
-})();</script>
-<dialog id="surprise" aria-label="Пасхалка"><button type="button" aria-label="Закрыть">ХУЙ</button></dialog>
-<script>(()=>{
- const timer=document.querySelector('.timer-card');
- const overlay=document.querySelector('#surprise');
- let hits=[];
- function tap(){
-   const now=performance.now();
-   hits=hits.filter(time=>now-time<=3000);
-   hits.push(now);
-   if(hits.length===5){hits=[];overlay.showModal()}
- }
- timer.addEventListener('click',tap);
- timer.addEventListener('keydown',e=>{
-   if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)tap()}
- });
- overlay.addEventListener('click',()=>overlay.close());
 })();</script>
 </body>
 </html>
