@@ -3,7 +3,7 @@ document.querySelectorAll('[data-link]').forEach((el) => {
   const url = (window.LINKS || {})[el.dataset.link];
   if (url) {
     el.href = url;
-    if (el.dataset.link === 'apk') el.setAttribute('download', '');
+    if (el.dataset.link !== 'app') el.setAttribute('download', url.split('/').pop());
   } else if (el.dataset.soon) {
     el.textContent = el.dataset.soon;
     el.classList.add('is-soon');
@@ -23,7 +23,7 @@ document.querySelectorAll('[data-link]').forEach((el) => {
   const VERSION_URL = 'https://kafeevbogdan347-ui.github.io/asosh-timer/version.json';
   const CACHE_KEY = 'asosh_site_release_v2';
   const CACHE_MS = 30 * 60 * 1000;
-  const FILES = { apk: 'asosh-timer.apk', win: 'asosh-timer-win-x64.exe' };
+  const FILES = { apk: 'asosh-timer.apk', win: 'asosh-timer-win-x64.exe', mac: 'asosh-timer-mac-arm64.dmg', macIntel: 'asosh-timer-mac-x64.dmg', linux: 'asosh-timer-linux-x86_64.AppImage', linuxDeb: 'asosh-timer-linux-amd64.deb' };
   const mb = (bytes) =>
     (bytes / 1048576).toLocaleString('ru-RU', { maximumFractionDigits: bytes < 10 * 1048576 ? 1 : 0 }) + '\u00a0МБ';
   const day = (iso) =>
@@ -76,6 +76,7 @@ document.querySelectorAll('[data-link]').forEach((el) => {
   load().then((data) => {
     if (!data) return;
     const { version, assets } = data;
+    if (version) document.querySelectorAll('[data-site-version]').forEach(el => { el.textContent = `АСОШ №2 · ${version}`; });
     document.querySelectorAll('[data-link][data-size]').forEach((el) => {
       const a = assets[FILES[el.dataset.link]];
       if (!a || !a.size) return;
