@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the public site plus byte-for-byte copies of official release assets."""
-import hashlib,json,os,re,shutil,sys,urllib.request
+import hashlib,json,os,re,shutil,sys,urllib.request,subprocess,tarfile,zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from pathlib import Path
@@ -20,6 +20,37 @@ def get_release(tag):
         raise ValueError(f'Unexpected release {tag}')
     return {a['name']:a for a in data['assets']}
 
+def parse_embedded_version(data):
+    if len(data)>4096: return None
+    try: version=json.loads(data).get('version')
+    except (ValueError,TypeError,AttributeError): return None
+    return version if isinstance(version,str) and re.fullmatch(r'v?\d+\.\d+(?:\.\d+)?',version) else None
+
+
+def read_embedded_version(path):
+    # Inspect the bytes only; never execute or install a release package.
+    try:
+        if path.suffix=='.apk':
+            with zipfile.ZipFile(path) as archive:
+                info=archive.getinfo('assets/public/version.json')
+                if info.file_size<=4096: return parse_embedded_version(archive.read(info))
+        if path.suffix=='.deb':
+            with subprocess.Popen(['dpkg-deb','--fsys-tarfile',str(path)],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as process:
+                result=None
+                try:
+                    with tarfile.open(fileobj=process.stdout,mode='r|*') as archive:
+                        for entry in archive:
+                            if entry.isfile() and entry.name.endswith('/resources/app-dist/version.json') and entry.size<=4096:
+                                result=parse_embedded_version(archive.extractfile(entry).read(4097))
+                                break
+                finally:
+                    if process.poll() is None: process.terminate()
+                return result
+    except (KeyError,ValueError,OSError,zipfile.BadZipFile,tarfile.TarError):
+        return None
+    return None
+
+
 def fetch_asset(pair,release,out):
     tag,name=pair
     a=release[tag][name]
@@ -35,7 +66,10 @@ def fetch_asset(pair,release,out):
             h.update(chunk);f.write(chunk)
     if size!=a['size'] or h.hexdigest()!=dig.split(':',1)[1]:raise ValueError(f'Integrity check failed: {name}')
     print(f'Verified {name}: {size} bytes')
-    return name,{'size':size,'at':a['updated_at'],'sha256':h.hexdigest()}
+    metadata={'size':size,'at':a['updated_at'],'sha256':h.hexdigest()}
+    version=read_embedded_version(target)
+    if version: metadata['version']=version
+    return name,metadata
 
 def build(out):
     if out.exists():raise ValueError('Output directory must not exist')
@@ -51,7 +85,7 @@ def build(out):
     with ThreadPoolExecutor(max_workers=3) as pool:
         results=dict(pool.map(lambda p:fetch_asset(p,releases,out),ASSETS.values()))
     old=json.loads((ROOT/'release.json').read_text())
-    # Avoid labeling mismatched APK and desktop builds with an unverified version.
+    # The global version is a web version; installers get independently verified version fields.
     same=all(old.get('assets',{}).get(n,{}).get('size')==a['size'] and old.get('assets',{}).get(n,{}).get('at')==a['at'] for n,a in results.items())
     (out/'release.json').write_text(json.dumps({'version':old.get('version','') if same else '', 'updatedAt':datetime.now(timezone.utc).isoformat(),'assets':results},ensure_ascii=False,indent=2)+'\n')
     html=(out/'index.html').read_text()

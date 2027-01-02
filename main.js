@@ -21,7 +21,7 @@ document.querySelectorAll('[data-link]').forEach((el) => {
   const API = 'https://api.github.com/repos/kafeevbogdan347-ui/asosh-timer/releases/tags/';
   const LOCAL = 'release.json';
   const VERSION_URL = 'https://kafeevbogdan347-ui.github.io/asosh-timer/version.json';
-  const CACHE_KEY = 'asosh_site_release_v2';
+  const CACHE_KEY = 'asosh_site_release_v3';
   const CACHE_MS = 30 * 60 * 1000;
   const FILES = { apk: 'asosh-timer.apk', win: 'asosh-timer-win-x64.exe', mac: 'asosh-timer-mac-arm64.dmg', macIntel: 'asosh-timer-mac-x64.dmg', linux: 'asosh-timer-linux-x86_64.AppImage', linuxDeb: 'asosh-timer-linux-amd64.deb' };
   const mb = (bytes) =>
@@ -76,21 +76,23 @@ document.querySelectorAll('[data-link]').forEach((el) => {
   load().then((data) => {
     if (!data) return;
     const { version, assets } = data;
-    if (version) document.querySelectorAll('[data-site-version]').forEach(el => { el.textContent = `АСОШ №2 · ${version}`; });
+    if (version) document.querySelectorAll('[data-site-version]').forEach(el => { el.textContent = `АСОШ №2 · веб ${version}`; });
     document.querySelectorAll('[data-link][data-size]').forEach((el) => {
       const a = assets[FILES[el.dataset.link]];
       if (!a || !a.size) return;
       const label = el.dataset.label || el.textContent.replace(/\s*·\s*[\d\s.,]+\s*МБ\s*$/u, '').trim();
       el.dataset.label = label;
-      el.textContent = `${label} · ${mb(a.size)}`;
+      const fileVersion = typeof a.version === 'string' && /^v?\d+\.\d+(?:\.\d+)?$/.test(a.version) ? ` · ${a.version}` : '';
+      el.textContent = `${label}${fileVersion} · ${mb(a.size)}`;
     });
-    const ver = version ? `Версия ${version} · ` : '';
     const apk = assets[FILES.apk];
     const apkMeta = document.getElementById('apk-meta');
-    if (apk && apkMeta) apkMeta.textContent = `${ver}файл обновлён ${day(apk.at)}. Новые версии появляются здесь сами.`;
-    const win = assets[FILES.win];
+    if (apk && apkMeta) {
+      const verified = typeof apk.version === 'string' && /^v?\d+\.\d+(?:\.\d+)?$/.test(apk.version);
+      apkMeta.textContent = `${verified ? `Версия ${apk.version} · ` : 'Версия файла не проверена · '}файл обновлён ${day(apk.at)}.`;
+    }
     const deskMeta = document.getElementById('desktop-meta');
-    if (win && deskMeta) deskMeta.textContent = `${ver}файлы обновлены ${day(win.at)}. Новые версии появляются здесь сами.`;
+    if (deskMeta) deskMeta.textContent = 'Версии установщиков могут отличаться от веб-версии. Если версия подтверждена в пакете, она указана рядом с кнопкой.';
   });
 })();
 
